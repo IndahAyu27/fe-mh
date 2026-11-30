@@ -40,6 +40,8 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware(CekToken::class)
     ->name('logout');
 
+Route::get('/keluar-panel', [AuthController::class, 'keluarDariPanel'])->name('logout.panel');
+
 // ======================= 3. AREA PASIEN =======================
 Route::middleware(CekToken::class . ':pasien')->group(function () {
 

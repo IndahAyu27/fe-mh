@@ -83,19 +83,33 @@ class AuthController extends Controller
 
     private function redirectByRole(): RedirectResponse
     {
-        // Admin & psikolog memakai panel Filament di backend
-        $panel = match (session('role')) {
-            'admin'    => ApiService::backendUrl() . '/admin',
-            'psikolog' => ApiService::backendUrl() . '/panel-psikolog',
-            default    => null,
-        };
+        if (in_array(session('role'), ['admin', 'psikolog'], true)) {
+            $res = ApiService::post('/sso-token');
 
-        if ($panel) {
+            if (! $res->ok) {
+                return redirect()->route('login')
+                    ->withErrors(['email' => 'Gagal membuka panel. Silakan coba lagi.']);
+            }
+
             session()->forget('url.intended');
 
-            return redirect()->away($panel);
+            return redirect()->away(
+                ApiService::backendUrl() . '/sso/login?token=' . urlencode($res->data->token)
+            );
         }
 
         return redirect()->intended(route('home'));
+    }
+
+    public function keluarDariPanel(Request $request): RedirectResponse
+    {
+        if (session()->has('api_token')) {
+            ApiService::post('/logout'); 
+        }
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }
